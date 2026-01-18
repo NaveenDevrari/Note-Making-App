@@ -1,53 +1,40 @@
-import express from 'express';
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { connectDB } from './config/db.js';
-import notesRoutes from './routes/notesRoutes.js';
-import rateLimiter from './middleware/rateLimiter.js';
-import cors from 'cors';
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import path from "path";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import notesRoutes from "./routes/notesRoutes.js";
+import { connectDB } from "./config/db.js";
+import rateLimiter from "./middleware/rateLimiter.js";
 
-// ✅ Load environment variables
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config();
 
-// ✅ Confirm MONGO_URI is loaded
-console.log("MONGO_URI from .env:", process.env.MONGO_URI);
-
-
-//middelware 
 const app = express();
-
-app.use(cors(
- {
-  origin:"http://localhost:5173", // Allow requests from this origin
- }
-
-));
+const PORT = process.env.PORT || 5001;
 
 
-app.use(express.json()); // Middleware to parse JSON bodies
+// middleware
+
+  app.use(
+    cors({
+      origin: "http://localhost:5173",
+    })
+  );
+
+app.use(express.json()); // this middleware will parse JSON bodies: req.body
 app.use(rateLimiter);
 
-app.use((req,res,next)=>{
-  console.log(`Req method i s${req.method} & Req URL is ${req.url}`)
-  next();
+// our simple custom middleware
+// app.use((req, res, next) => {
+//   console.log(`Req method is ${req.method} & Req URL is ${req.url}`);
+//   next();
+// });
+
+app.use("/api/notes", notesRoutes);
+
+
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log("Server started on PORT:", PORT);
+  });
 });
-
-
-app.use(express.json());
-app.use('/api/notes', notesRoutes);
-
-// ✅ Connect to MongoDB
-connectDB().then(()=>{
-    const PORT = process.env.PORT || 5001;
-    app.listen(PORT, () => {
-       console.log(`🚀 Server running on port ${PORT}`);
-    });
-
-})
-
-
-
